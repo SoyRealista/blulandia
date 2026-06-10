@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#7b5cff">
+<title>BluLandia · Aprende jugando con Blu (2-10 años)</title>
+<meta name="description" content="BluLandia: el juego para aprender letras, números y animales con Blu. De 2 a 10 años, en español, sin anuncios y funciona sin internet.">
+<meta property="og:title" content="BluLandia · Aprende jugando con Blu">
+<meta property="og:description" content="Letras, números y animales para peques de 2 a 10 años. Sin anuncios, gratis, funciona sin internet.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#3a2d6b; --ink-soft:#7a6fb0;
+    --good:#27c06a; --bad:#ff5b86; --gold:#ffc931;
+    --cream:#fff9f0;
+    --r:30px;
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Fredoka','Baloo 2',system-ui,'Trebuchet MS',sans-serif;
+    color:var(--ink); overflow-x:hidden; user-select:none;-webkit-user-select:none;
+    touch-action:manipulation; position:relative; min-height:100vh;
+  }
+  /* animated themed backdrop */
+  #bg{position:fixed; inset:0; z-index:-2; transition:background .6s ease;
+    background:linear-gradient(160deg,#7b5cff,#a35cff 45%,#ff7ec9);}
+  #bgdeco{position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none;}
+  .deco{position:absolute; opacity:.5; filter:drop-shadow(0 6px 0 rgba(0,0,0,.06)); animation:float 9s ease-in-out infinite;}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-26px) rotate(3deg)}}
+
+  #app{max-width:560px; margin:0 auto; min-height:100vh; padding:14px 14px calc(20px + var(--safe-b)); position:relative;}
+  .screen{animation:slidein .4s cubic-bezier(.2,1.1,.4,1);}
+  @keyframes slidein{from{transform:translateY(14px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex; align-items:center; gap:10px; margin-bottom:10px; height:58px;}
+  .chip{display:flex; align-items:center; gap:6px; background:rgba(255,255,255,.92);
+    border-radius:30px; padding:8px 16px; font-weight:700; font-size:20px; color:var(--ink);
+    box-shadow:0 6px 16px rgba(60,30,120,.18);}
+  .chip.gold{background:linear-gradient(#fff3cf,#ffe08a);}
+  .grow{flex:1;}
+
+  /* ---------- buttons ---------- */
+  .btn{border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:20px;
+    color:var(--ink);background:#fff;border-radius:26px;padding:14px 22px;
+    box-shadow:0 7px 0 rgba(0,0,0,.13),0 12px 22px rgba(40,10,80,.18); transition:transform .08s,box-shadow .08s;}
+  .btn:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.13),0 5px 12px rgba(40,10,80,.18);}
+  .btn.round{width:56px;height:56px;padding:0;border-radius:50%;font-size:26px;display:flex;align-items:center;justify-content:center;}
+  .btn.ghost{background:rgba(255,255,255,.22);color:#fff;box-shadow:none;backdrop-filter:blur(6px);}
+  .btn.cta{background:linear-gradient(#ffe07a,#ffc931);box-shadow:0 7px 0 #d99e00,0 14px 26px rgba(180,120,0,.4);font-size:24px;font-weight:800;}
+  .btn.cta:active{box-shadow:0 2px 0 #d99e00;}
+
+  h1{font-family:'Baloo 2',sans-serif;color:#fff;text-align:center;font-size:clamp(30px,8vw,46px);
+    text-shadow:0 3px 0 rgba(80,40,140,.35),0 6px 14px rgba(0,0,0,.18);letter-spacing:.5px;line-height:1.05;}
+  .subtitle{color:#fff;text-align:center;opacity:.96;font-size:17px;margin-top:2px;font-weight:500;}
+
+  .panel{background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.25);border-radius:var(--r);
+    padding:18px;backdrop-filter:blur(8px);}
+
+  /* ---------- mascot stage ---------- */
+  .heroStage{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .speechb{position:relative;background:#fff;border-radius:22px;padding:12px 18px;font-weight:600;font-size:18px;
+    color:var(--ink);box-shadow:0 8px 20px rgba(40,10,80,.22);max-width:300px;text-align:center;margin-bottom:6px;animation:slidein .3s;}
+  .speechb:after{content:'';position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);
+    border:10px solid transparent;border-top-color:#fff;border-bottom:0;}
+
+  .mascot{transform-origin:center bottom;animation:idle 2.6s ease-in-out infinite;}
+  @keyframes idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  .mascot .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite;}
+  @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+  .mascot .mouth{transform-box:fill-box;transform-origin:center;}
+  .mascot.talking .mouth{animation:talk .26s ease-in-out infinite alternate;}
+  @keyframes talk{from{transform:scaleY(1)}to{transform:scaleY(.45)}}
+  .mascot.cheer{animation:cheer .85s cubic-bezier(.3,1.5,.5,1);}
+  @keyframes cheer{0%{transform:translateY(0) rotate(0)}25%{transform:translateY(-36px) rotate(-9deg) scale(1.05)}
+    55%{transform:translateY(0) rotate(0)}78%{transform:translateY(-20px) rotate(9deg)}100%{transform:translateY(0)}}
+  .mascot.sad{animation:sad .5s ease;}
+  @keyframes sad{0%,100%{transform:translateY(0)}30%{transform:translateY(6px) rotate(-4deg)}70%{transform:translateY(6px) rotate(4deg)}}
+
+  /* ---------- world portals ---------- */
+  .worlds{display:flex;flex-direction:column;gap:16px;margin-top:8px;}
+  .world{position:relative;border-radius:var(--r);padding:20px 18px;cursor:pointer;overflow:hidden;
+    box-shadow:0 10px 0 rgba(0,0,0,.12),0 18px 34px rgba(30,10,70,.28);transition:transform .1s;
+    display:flex;align-items:center;gap:16px;color:#fff;}
+  .world:active{transform:translateY(5px);}
+  .world .wicon{font-size:60px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));}
+  .world .wname{font-family:'Baloo 2';font-size:30px;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.18);}
+  .world .wsub{font-size:15px;opacity:.95;font-weight:500;}
+  .world .wprog{margin-top:8px;height:12px;background:rgba(0,0,0,.18);border-radius:8px;overflow:hidden;width:160px;max-width:60vw;}
+  .world .wprog>i{display:block;height:100%;background:var(--gold);border-radius:8px;transition:width .5s;}
+  .world .medal{position:absolute;top:10px;right:14px;font-size:30px;}
+  .world .shine{position:absolute;top:-40%;left:-30%;width:60%;height:180%;
+    background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,0));transform:rotate(20deg);}
+
+  /* ---------- age selector ---------- */
+  .agepick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px;}
+  .agepick button{border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:15px;
+    padding:9px 14px;border-radius:18px;background:rgba(255,255,255,.25);color:#fff;display:flex;gap:5px;align-items:center;}
+  .agepick button.on{background:#fff;color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.12);}
+
+  /* ---------- map ---------- */
+  .map{position:relative;padding:10px 0 30px;max-width:340px;margin:0 auto;}
+  .node{position:relative;width:84px;height:84px;margin:8px auto;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-family:'Baloo 2';font-size:34px;font-weight:800;
+    cursor:pointer;color:#fff;box-shadow:0 8px 0 rgba(0,0,0,.18),0 14px 22px rgba(20,10,60,.25);transition:transform .1s;}
+  .node:active{transform:translateY(4px);}
+  .node.done{background:linear-gradient(#ffe07a,#ffb01f);color:#fff;}
+  .node.cur{background:linear-gradient(#7df0a8,#27c06a);animation:pulse 1.4s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 8px 0 rgba(0,0,0,.18),0 0 0 0 rgba(255,255,255,.6)}
+    50%{box-shadow:0 8px 0 rgba(0,0,0,.18),0 0 0 14px rgba(255,255,255,0)}}
+  .node.lock{background:linear-gradient(#cfc8e6,#a99 fce);background:linear-gradient(#d7d0ea,#aaa0cf);color:rgba(255,255,255,.85);}
+  .node .star{position:absolute;top:-12px;font-size:24px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2));}
+  .node.boss{width:104px;height:104px;font-size:48px;}
+  .maptitle{text-align:center;color:#fff;font-family:'Baloo 2';font-size:30px;margin:4px 0 2px;text-shadow:0 2px 0 rgba(0,0,0,.2);}
+
+  /* ---------- play screen ---------- */
+  .stage{background:var(--cream);border-radius:34px;padding:16px 14px 22px;
+    box-shadow:0 14px 0 rgba(0,0,0,.1),0 22px 40px rgba(20,10,60,.3);text-align:center;
+    min-height:60vh;display:flex;flex-direction:column;position:relative;overflow:hidden;}
+  .stage:before{content:'';position:absolute;top:0;left:0;right:0;height:70px;
+    background:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,0));pointer-events:none;}
+  .qbar{display:flex;align-items:center;gap:8px;margin-bottom:6px;z-index:1;}
+  .lives{display:flex;gap:3px;font-size:20px;}
+  .pbar{flex:1;height:14px;background:#eee4d4;border-radius:10px;overflow:hidden;}
+  .pbar>i{display:block;height:100%;background:linear-gradient(90deg,#ffd24a,#ff9d2e);border-radius:10px;transition:width .35s;}
+  .prompt{font-family:'Baloo 2';font-size:clamp(21px,5.2vw,30px);font-weight:800;margin:8px 6px 6px;
+    min-height:42px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;}
+  .speakbtn{background:linear-gradient(#ffe07a,#ffc931);border:none;border-radius:50%;width:46px;height:46px;
+    font-size:24px;cursor:pointer;box-shadow:0 5px 0 #d99e00;flex:none;}
+  .speakbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #d99e00;}
+  .visual{flex:1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:6px 0 14px;}
+  .options{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));z-index:1;}
+  .opt{border:none;cursor:pointer;font-family:'Baloo 2';font-weight:800;background:#fff;border-radius:24px;
+    padding:18px 10px;font-size:30px;color:var(--ink);box-shadow:0 7px 0 #e6dcc8;transition:transform .07s;
+    border:3px solid #f0e7d6;}
+  .opt:active{transform:translateY(4px);box-shadow:0 3px 0 #e6dcc8;}
+  .opt.big{font-size:52px;padding:22px 10px;}
+  .opt.imgopt{font-size:62px;}
+  .opt.correct{background:linear-gradient(#7df0a8,#27c06a);color:#fff;box-shadow:0 7px 0 #1a9e52;animation:bounce .4s;border-color:#27c06a;}
+  .opt.wrong{background:linear-gradient(#ff9bb6,#ff5b86);color:#fff;box-shadow:0 7px 0 #d63a64;border-color:#ff5b86;}
+  @keyframes bounce{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+  .blockword{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+  .letterblock{width:56px;height:64px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+    font-family:'Baloo 2';font-size:32px;font-weight:800;color:#fff;cursor:pointer;
+    box-shadow:0 6px 0 rgba(0,0,0,.2);position:relative;transition:transform .08s;}
+  .letterblock:before{content:'';position:absolute;top:6px;left:8px;right:8px;height:10px;border-radius:6px;background:rgba(255,255,255,.35);}
+  .letterblock:active{transform:translateY(3px);}
+  .slot{width:56px;height:64px;border-radius:14px;border:4px dashed #d9cdb6;background:#fff;
+    display:flex;align-items:center;justify-content:center;font-family:'Baloo 2';font-size:32px;font-weight:800;color:var(--ink);}
+
+  /* ---------- album ---------- */
+  .albumgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:10px;}
+  .acard{background:#fff;border-radius:18px;padding:8px 4px;text-align:center;box-shadow:0 5px 12px rgba(40,10,80,.14);}
+  .acard .ae{font-size:38px;line-height:1.2;}
+  .acard .an{font-size:12px;font-weight:600;color:var(--ink-soft);}
+  .acard.locked{background:rgba(255,255,255,.4);}
+  .acard.locked .ae{filter:grayscale(1) brightness(1.6) contrast(.4);opacity:.7;}
+  .secttitle{color:#fff;font-family:'Baloo 2';font-size:24px;margin:14px 4px 8px;text-shadow:0 2px 0 rgba(0,0,0,.18);}
+
+  /* ---------- profiles ---------- */
+  .profilerow{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:12px 0;}
+  .pcard{background:#fff;border-radius:26px;padding:16px 12px;width:140px;text-align:center;cursor:pointer;
+    box-shadow:0 9px 0 rgba(0,0,0,.1),0 16px 26px rgba(30,10,70,.22);transition:transform .1s;}
+  .pcard:active{transform:translateY(4px);}
+  .pcard .av{font-size:54px;}
+  .pcard .nm{font-family:'Baloo 2';font-weight:800;font-size:21px;margin-top:4px;}
+  input.nm-input{font-family:'Baloo 2';font-size:24px;font-weight:800;padding:12px 16px;border-radius:18px;
+    border:3px solid #fff;text-align:center;width:80%;max-width:260px;outline:none;color:var(--ink);}
+
+  /* ---------- fx ---------- */
+  .confetti{position:fixed;top:-20px;width:13px;height:13px;z-index:60;border-radius:3px;}
+  .feedback{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:70;}
+  .bigface{font-size:120px;animation:pop .5s;filter:drop-shadow(0 8px 12px rgba(0,0,0,.25));}
+  @keyframes pop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+  .flystar{position:fixed;z-index:65;font-size:30px;pointer-events:none;}
+  .footer{text-align:center;color:#fff;opacity:.8;font-size:12px;margin-top:14px;}
+  .hidden{display:none!important;}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="bgdeco"></div>
+<div id="app"></div>
+<div id="fx"></div>
+
+<script>
+/* ============================================================
+   MUNDO BLOQUITOS  ·  v2 "Amazing edition"
+   Aventura de aprendizaje 2-10 años
+   Letras · Números · Mundo  +  Mapa de niveles  +  Álbum/Zoo
+   ============================================================ */
+const App=document.getElementById('app');
+const FX=document.getElementById('fx');
+const BG=document.getElementById('bg');
+const DECO=document.getElementById('bgdeco');
+
+/* ---------- estado ---------- */
+const FRESH={profiles:[],current:null,sound:true};
+function load(){try{return Object.assign({},FRESH,JSON.parse(localStorage.getItem('bloquitos_v2'))||{});}catch(e){return structuredClone(FRESH);}}
+function save(){localStorage.setItem('bloquitos_v2',JSON.stringify(DB));}
+let DB=load();
+let AGE='small'; // small 2-4 · mid 5-7 · big 8-10
+let UID=0;
+
+const AVATARS=['🦊','🐯','🐼','🦄','🐸','🐙','🐵','🦁','🐧','🐝','🐬','🦖','🐰','🐨'];
+
+/* ---------- voz ---------- */
+let VOICE=null;
+function pickVoice(){const vs=speechSynthesis.getVoices();
+  VOICE=vs.find(v=>/es[-_]ES/i.test(v.lang)&&/female|mujer|mónica|monica|paulina|helena/i.test(v.name))
+    ||vs.find(v=>/es[-_]ES/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null;}
+if('speechSynthesis'in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+let talkTimer=null;
+function say(text){
+  if(!DB.sound||!('speechSynthesis'in window))return;
+  try{speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='es-ES';u.rate=.96;u.pitch=1.2;if(VOICE)u.voice=VOICE;
+    const hero=document.querySelector('.mascot.hero');
+    u.onstart=()=>{hero&&hero.classList.add('talking');};
+    u.onend=()=>{hero&&hero.classList.remove('talking');};
+    speechSynthesis.speak(u);
+    // fallback talk animation by length
+    if(hero){hero.classList.add('talking');clearTimeout(talkTimer);
+      talkTimer=setTimeout(()=>hero.classList.remove('talking'),Math.min(4000,text.length*75));}
+  }catch(e){}
+}
+
+/* ---------- audio sfx ---------- */
+let AC=null;function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}return AC;}
+function tone(f,d,t='sine',v=.18,w=0){const c=ac();if(!c||!DB.sound)return;
+  const o=c.createOscillator(),g=c.createGain();o.type=t;o.frequency.value=f;o.connect(g);g.connect(c.destination);
+  const s=c.currentTime+w;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.02);
+  g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d+.02);}
+const SND={
+  good(){[523,659,784,1046].forEach((f,i)=>tone(f,.16,'triangle',.16,i*.06));},
+  bad(){tone(300,.16,'sine',.12);tone(220,.22,'sine',.12,.09);},
+  tap(){tone(680,.07,'sine',.07);},
+  pop(){tone(880,.08,'triangle',.1);tone(1320,.08,'triangle',.08,.05);},
+  win(){[523,587,659,784,880,1046,1318].forEach((f,i)=>tone(f,.22,'triangle',.16,i*.085));},
+  unlock(){[400,600,800].forEach((f,i)=>tone(f,.12,'square',.1,i*.07));}
+};
+
+/* ============================================================
+   MASCOTA  "Blu"  (SVG con gradiente, gloss, parpadeo)
+   ============================================================ */
+function mascot(opt={}){
+  const c=opt.color||'#6c8cff';
+  const id='g'+(UID++);
+  const dark=shade(c,-32), lite=shade(c,38);
+  const s=opt.size||150;
+  const cls='mascot'+(opt.hero?' hero':'')+(opt.cls?' '+opt.cls:'');
+  return `<svg class="${cls}" width="${s}" height="${s*1.18}" viewBox="0 0 200 236" style="overflow:visible">
+   <defs>
+     <linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+       <stop offset="0" stop-color="${lite}"/><stop offset="1" stop-color="${c}"/>
+     </linearGradient>
+   </defs>
+   <ellipse cx="100" cy="218" rx="58" ry="12" fill="rgba(0,0,0,.18)"/>
+   <!-- arms -->
+   <rect class="arm-l" x="20" y="120" width="26" height="58" rx="13" fill="${dark}"/>
+   <rect class="arm-r" x="154" y="120" width="26" height="58" rx="13" fill="${dark}"/>
+   <!-- feet -->
+   <ellipse cx="78" cy="206" rx="20" ry="13" fill="${dark}"/>
+   <ellipse cx="122" cy="206" rx="20" ry="13" fill="${dark}"/>
+   <!-- body -->
+   <rect x="34" y="44" width="132" height="158" rx="38" fill="url(#${id})" stroke="${dark}" stroke-width="5"/>
+   <ellipse cx="100" cy="78" rx="50" ry="26" fill="rgba(255,255,255,.35)"/>
+   <!-- cheeks -->
+   <circle cx="62" cy="138" r="13" fill="#ff8db4" opacity=".55"/>
+   <circle cx="138" cy="138" r="13" fill="#ff8db4" opacity=".55"/>
+   <!-- eyes -->
+   <g class="eyes">
+     <circle cx="76" cy="112" r="22" fill="#fff" stroke="${dark}" stroke-width="4"/>
+     <circle cx="124" cy="112" r="22" fill="#fff" stroke="${dark}" stroke-width="4"/>
+     <circle cx="80" cy="116" r="10" fill="#2c2150"/>
+     <circle cx="128" cy="116" r="10" fill="#2c2150"/>
+     <circle cx="76" cy="111" r="3.5" fill="#fff"/>
+     <circle cx="124" cy="111" r="3.5" fill="#fff"/>
+   </g>
+   <!-- mouth -->
+   <path class="mouth" d="M78 158 Q100 ${opt.mood==='cheer'?184:174} 122 158" fill="${opt.mood==='cheer'?'#7a2540':'none'}" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>
+  </svg>`;
+}
+function shade(hex,p){let h=hex.replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');
+  let r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
+  const f=x=>Math.max(0,Math.min(255,Math.round(x+(p/100)*255)));
+  return '#'+[f(r),f(g),f(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+
+/* ============================================================
+   DATOS
+   ============================================================ */
+const ANIMALES=[
+  {e:'🐶',n:'perro',sonido:'guau',clase:'mamífero',habitat:'casa',come:'carne'},
+  {e:'🐱',n:'gato',sonido:'miau',clase:'mamífero',habitat:'casa',come:'carne'},
+  {e:'🐮',n:'vaca',sonido:'muu',clase:'mamífero',habitat:'granja',come:'plantas'},
+  {e:'🐷',n:'cerdo',sonido:'oink',clase:'mamífero',habitat:'granja',come:'plantas'},
+  {e:'🐑',n:'oveja',sonido:'bee',clase:'mamífero',habitat:'granja',come:'plantas'},
+  {e:'🐴',n:'caballo',sonido:'iii',clase:'mamífero',habitat:'granja',come:'plantas'},
+  {e:'🦁',n:'león',sonido:'roar',clase:'mamífero',habitat:'sabana',come:'carne'},
+  {e:'🐘',n:'elefante',sonido:'praa',clase:'mamífero',habitat:'sabana',come:'plantas'},
+  {e:'🦒',n:'jirafa',sonido:'',clase:'mamífero',habitat:'sabana',come:'plantas'},
+  {e:'🦓',n:'cebra',sonido:'',clase:'mamífero',habitat:'sabana',come:'plantas'},
+  {e:'🐵',n:'mono',sonido:'uh uh',clase:'mamífero',habitat:'selva',come:'plantas'},
+  {e:'🐸',n:'rana',sonido:'croac',clase:'anfibio',habitat:'charca',come:'insectos'},
+  {e:'🐟',n:'pez',sonido:'',clase:'pez',habitat:'mar',come:'plantas'},
+  {e:'🐠',n:'pez de colores',sonido:'',clase:'pez',habitat:'mar',come:'plantas'},
+  {e:'🐢',n:'tortuga',sonido:'',clase:'reptil',habitat:'charca',come:'plantas'},
+  {e:'🐍',n:'serpiente',sonido:'sss',clase:'reptil',habitat:'selva',come:'carne'},
+  {e:'🐦',n:'pájaro',sonido:'pío',clase:'ave',habitat:'bosque',come:'insectos'},
+  {e:'🦆',n:'pato',sonido:'cuac',clase:'ave',habitat:'charca',come:'plantas'},
+  {e:'🐔',n:'gallina',sonido:'cocó',clase:'ave',habitat:'granja',come:'plantas'},
+  {e:'🦉',n:'búho',sonido:'uhu',clase:'ave',habitat:'bosque',come:'carne'},
+  {e:'🐧',n:'pingüino',sonido:'',clase:'ave',habitat:'hielo',come:'pescado'},
+  {e:'🐝',n:'abeja',sonido:'bzzz',clase:'insecto',habitat:'bosque',come:'flores'},
+  {e:'🦋',n:'mariposa',sonido:'',clase:'insecto',habitat:'bosque',come:'flores'},
+  {e:'🦀',n:'cangrejo',sonido:'',clase:'crustáceo',habitat:'mar',come:'plantas'},
+  {e:'🐙',n:'pulpo',sonido:'',clase:'molusco',habitat:'mar',come:'carne'},
+  {e:'🦈',n:'tiburón',sonido:'',clase:'pez',habitat:'mar',come:'carne'},
+  {e:'🐻',n:'oso',sonido:'groar',clase:'mamífero',habitat:'bosque',come:'todo'},
+  {e:'🦊',n:'zorro',sonido:'',clase:'mamífero',habitat:'bosque',come:'carne'},
+  {e:'🐼',n:'panda',sonido:'',clase:'mamífero',habitat:'selva',come:'plantas'},
+  {e:'🐬',n:'delfín',sonido:'',clase:'mamífero',habitat:'mar',come:'pescado'},
+];
+const HABITATS={casa:'🏠',granja:'🚜',sabana:'🌾',selva:'🌴',mar:'🌊',charca:'💧',bosque:'🌲',hielo:'🧊'};
+const FEM=new Set(['vaca','oveja','rana','tortuga','serpiente','gallina','abeja','mariposa','jirafa','cebra']);
+function art(n){return FEM.has(n)?'la':'el';}
+
+const PALABRAS=[
+  {w:'sol',e:'☀️'},{w:'luna',e:'🌙'},{w:'pez',e:'🐟'},{w:'pan',e:'🍞'},
+  {w:'oso',e:'🐻'},{w:'pato',e:'🦆'},{w:'casa',e:'🏠'},{w:'gato',e:'🐱'},
+  {w:'flor',e:'🌸'},{w:'rana',e:'🐸'},{w:'mano',e:'✋'},{w:'sopa',e:'🍲'},
+  {w:'nube',e:'☁️'},{w:'uva',e:'🍇'},{w:'pie',e:'🦶'},{w:'ojo',e:'👁️'},
+  {w:'lazo',e:'🎀'},{w:'dado',e:'🎲'},{w:'rey',e:'👑'},{w:'tren',e:'🚂'},
+];
+const ABC='ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
+
+const PALETTE=['#ff6fa3','#ff9f43','#ffd23f','#3ad17a','#33b5ff','#9b6bff','#ff7ad9','#27c4c4','#ff5b86','#6c8cff'];
+
+/* ---------- worlds ---------- */
+const WORLDS={
+  letras:{name:'Letras',icon:'🔤',sub:'leer y escribir',color:'#ff5fa6',
+    grad:['#ff8fc4','#ff4f93'],bg:'linear-gradient(160deg,#ff9ed1,#c86bff 60%,#7a5cff)',
+    deco:['✏️','📚','🅰️','🔡','⭐','📝'],levels:6},
+  numeros:{name:'Números',icon:'🔢',sub:'matemáticas',color:'#3a9bff',
+    grad:['#7cc0ff','#2b8bff'],bg:'linear-gradient(160deg,#8fd0ff,#5b7cff 60%,#7a5cff)',
+    deco:['1️⃣','2️⃣','3️⃣','➕','✖️','🔟'],levels:6},
+  mundo:{name:'Mundo',icon:'🦁',sub:'animales y ciencia',color:'#2bbf83',
+    grad:['#7fe0b3','#1fae7a'],bg:'linear-gradient(160deg,#86e6c0,#3fb89a 55%,#2a9d8f)',
+    deco:['🌿','🦋','🐾','🌳','🐞','🍃'],levels:6},
+};
+const LVQ={small:4,mid:5,big:5};
+
+/* ---------- util ---------- */
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+function sampleDistinct(arr,n,ex){return shuffle(arr.filter(x=>x!==ex)).slice(0,n);}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+/* ---------- fx ---------- */
+function setBg(world){
+  const w=world&&WORLDS[world];
+  BG.style.background=w?w.bg:'linear-gradient(160deg,#7b5cff,#a35cff 45%,#ff7ec9)';
+  const decos=w?w.deco:['⭐','🌟','✨','🎈','🌈','☁️'];
+  DECO.innerHTML='';
+  for(let i=0;i<7;i++){const d=document.createElement('div');d.className='deco';
+    d.textContent=pick(decos);d.style.left=(5+Math.random()*88)+'vw';d.style.top=(6+Math.random()*82)+'vh';
+    d.style.fontSize=(28+Math.random()*30)+'px';d.style.animationDelay=(-Math.random()*9)+'s';
+    d.style.animationDuration=(7+Math.random()*6)+'s';DECO.appendChild(d);}
+}
+function confetti(n=80){for(let i=0;i<n;i++){const c=document.createElement('div');c.className='confetti';
+  c.style.left=Math.random()*100+'vw';c.style.background=pick(PALETTE);
+  c.style.borderRadius=Math.random()<.5?'50%':'3px';FX.appendChild(c);
+  const dur=1500+Math.random()*1400,x=(Math.random()*2-1)*140;
+  c.animate([{transform:'translate(0,0) rotate(0)',opacity:1},
+    {transform:`translate(${x}px,112vh) rotate(900deg)`,opacity:.9}],{duration:dur,easing:'ease-in'}).onfinish=()=>c.remove();}}
+function bigFace(e){const d=document.createElement('div');d.className='feedback';
+  d.innerHTML=`<div class="bigface">${e}</div>`;FX.appendChild(d);setTimeout(()=>d.remove(),780);}
+function flyStars(n,fromEl){const r=fromEl?fromEl.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0};
+  const tx=innerWidth-60,ty=24;
+  for(let i=0;i<n;i++){const s=document.createElement('div');s.className='flystar';s.textContent='⭐';
+    s.style.left=(r.left+r.width/2)+'px';s.style.top=(r.top)+'px';FX.appendChild(s);
+    s.animate([{transform:'translate(0,0) scale(1)',opacity:1},
+      {transform:`translate(${tx-r.left}px,${ty-r.top}px) scale(.5)`,opacity:.3}],
+      {duration:700+i*90,easing:'cubic-bezier(.4,0,.2,1)'}).onfinish=()=>s.remove();}}
+
+/* ============================================================
+   GENERADORES DE PREGUNTAS
+   ============================================================ */
+/* LETRAS */
+function qLetras(){if(AGE==='small')return pick([qLetraReconocer,qLetraReconocer,qInicialAnimal])();
+  if(AGE==='mid')return pick([qInicialAnimal,qPalabraDibujo,qLetraFalta])();
+  return pick([qLetraFalta,qOrdenaPalabra,qOrdenaPalabra])();}
+function qLetraReconocer(){const L=pick(ABC);
+  const opts=shuffle([L,...sampleDistinct(ABC,2,L)]).map(x=>({html:x,correct:x===L,speak:x}));
+  return{speak:`¿Dónde está la letra ${L}?`,promptHTML:`¿Dónde está la <b>${L}</b>?`,
+    visualHTML:`<div style="font-size:120px;font-weight:800;color:${pick(PALETTE)};font-family:Baloo 2">${L}</div>`,options:opts,big:true};}
+function qInicialAnimal(){const a=pick(ANIMALES);const L=a.n[0].toUpperCase();discover(a);
+  const opts=shuffle([L,...sampleDistinct(ABC,2,L)]).map(x=>({html:x,correct:x===L,speak:x}));
+  return{speak:`¿Con qué letra empieza ${a.n}?`,promptHTML:`¿Con qué letra empieza <b>${a.n}</b>?`,
+    visualHTML:`<div style="font-size:108px">${a.e}</div>`,options:opts,big:true};}
+function qPalabraDibujo(){const p=pick(PALABRAS);
+  const opts=shuffle([p,...sampleDistinct(PALABRAS,2,p)]).map(x=>({html:x.w,correct:x.w===p.w,speak:x.w}));
+  return{speak:'¿Qué palabra es?',promptHTML:'¿Qué palabra es?',
+    visualHTML:`<div style="font-size:118px">${p.e}</div>`,options:opts};}
+function qLetraFalta(){const p=pick(PALABRAS);const i=rnd(p.w.length);const L=p.w[i].toUpperCase();
+  const shown=p.w.split('').map((c,k)=>k===i?'_':c).join('').toUpperCase();
+  const opts=shuffle([L,...sampleDistinct(ABC,3,L)]).map(x=>({html:x,correct:x===L,speak:x}));
+  return{speak:`Completa la palabra ${p.w}`,promptHTML:`Completa: <b style="letter-spacing:6px">${shown}</b>`,
+    visualHTML:`<div style="font-size:88px">${p.e}</div>`,options:opts,big:true};}
+function qOrdenaPalabra(){const p=pick(PALABRAS);
+  return{speak:`Forma la palabra ${p.w}`,promptHTML:'Forma la palabra del dibujo',
+    visualHTML:`<div style="font-size:88px">${p.e}</div>`,build:{word:p.w,letters:shuffle(p.w.split(''))}};}
+
+/* NÚMEROS */
+function qNumeros(){if(AGE==='small')return pick([qContar,qContar,qCualMas])();
+  if(AGE==='mid')return pick([qSuma,qResta,qPatron])();
+  return pick([qMulti,qFalta,qSumaGrande])();}
+function blocksHTML(n,color){let s='<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:300px">';
+  for(let i=0;i<n;i++)s+=miniBlock(color);return s+'</div>';}
+function miniBlock(c){const d=shade(c,-30),l=shade(c,34);
+  return `<svg width="34" height="40" viewBox="0 0 40 48" style="overflow:visible"><rect x="3" y="3" width="34" height="42" rx="9" fill="${l}" stroke="${d}" stroke-width="3"/><circle cx="14" cy="20" r="5" fill="#fff" stroke="${d}" stroke-width="2"/><circle cx="26" cy="20" r="5" fill="#fff" stroke="${d}" stroke-width="2"/><circle cx="15" cy="21" r="2.4" fill="#2c2150"/><circle cx="27" cy="21" r="2.4" fill="#2c2150"/><path d="M14 31 Q20 36 26 31" stroke="${d}" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`;}
+function qContar(){const n=1+rnd(AGE==='small'?5:9);const c=pick(PALETTE);
+  const opts=shuffle([n,...sampleDistinct([...Array(11).keys()].slice(1),2,n)]).map(x=>({html:String(x),correct:x===n,speak:String(x)}));
+  return{speak:'¿Cuántos bloquitos hay?',promptHTML:'¿Cuántos bloquitos hay?',visualHTML:blocksHTML(n,c),options:opts,big:true};}
+function qCualMas(){let a=1+rnd(6),b=1+rnd(6);if(a===b)b++;const more=Math.max(a,b);
+  const opts=shuffle([{v:a,c:PALETTE[3]},{v:b,c:PALETTE[4]}]).map(o=>({html:blocksHTML(o.v,o.c),correct:o.v===more,speak:String(o.v)}));
+  return{speak:'¿Dónde hay más bloquitos?',promptHTML:'¿Dónde hay <b>más</b>?',visualHTML:'',options:opts};}
+function qSuma(){const a=1+rnd(5),b=1+rnd(5),r=a+b;const o=mkNumOpts(r,3);
+  return{speak:`${a} más ${b}`,promptHTML:`${a} + ${b} = ?`,
+    visualHTML:`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center">${blocksHTML(a,PALETTE[0])}<div style="font-size:44px;font-weight:800">➕</div>${blocksHTML(b,PALETTE[3])}</div>`,
+    options:o,big:true};}
+function qResta(){const a=2+rnd(7),b=1+rnd(a-1),r=a-b;const o=mkNumOpts(r,3);
+  return{speak:`${a} menos ${b}`,promptHTML:`${a} − ${b} = ?`,
+    visualHTML:`<div style="font-size:42px;line-height:1.3">${'🟦'.repeat(a-b)}<span style="opacity:.3">${'🟦'.repeat(b)}</span></div>`,options:o,big:true};}
+function qPatron(){const step=pick([1,2,2,5]);const start=1+rnd(4);const seq=[start,start+step,start+2*step];const ans=start+3*step;
+  const o=mkNumOpts(ans,3);return{speak:'¿Qué número sigue?',promptHTML:`${seq.join(', ')}, <b>?</b>`,
+    visualHTML:`<div style="font-size:60px">🔢➡️</div>`,options:o,big:true};}
+function qMulti(){const a=2+rnd(8),b=2+rnd(8),r=a*b;const o=mkNumOpts(r,4,a);
+  return{speak:`${a} por ${b}`,promptHTML:`${a} × ${b} = ?`,visualHTML:`<div style="font-size:54px">✖️</div>`,options:o,big:true};}
+function qFalta(){const a=2+rnd(10),r=a+1+rnd(10),b=r-a;const o=mkNumOpts(b,3);
+  return{speak:`${a} más cuánto es ${r}`,promptHTML:`${a} + <b>?</b> = ${r}`,visualHTML:`<div style="font-size:54px">🧩</div>`,options:o,big:true};}
+function qSumaGrande(){const a=10+rnd(40),b=10+rnd(40),r=a+b;const o=mkNumOpts(r,4);
+  return{speak:`${a} más ${b}`,promptHTML:`${a} + ${b} = ?`,visualHTML:`<div style="font-size:50px">🧮</div>`,options:o,big:true};}
+function mkNumOpts(r,n,sp){const set=new Set([r]);let guard=0;
+  while(set.size<n&&guard++<60){const x=sp?r+(rnd(7)-3)*sp:r+rnd(7)-3;if(x>=0&&x!==r)set.add(x);}
+  while(set.size<n)set.add(r+set.size);
+  return shuffle([...set]).map(x=>({html:String(x),correct:x===r,speak:String(x)}));}
+
+/* MUNDO */
+function qMundo(){if(AGE==='small')return pick([qSonido,qQuienEs,qQuienEs])();
+  if(AGE==='mid')return pick([qHabitat,qCome,qSonido])();
+  return pick([qClase,qHabitat,qCome])();}
+function qQuienEs(){const a=pick(ANIMALES);discover(a);
+  const opts=shuffle([a,...sampleDistinct(ANIMALES,2,a)]).map(x=>({html:x.e,correct:x.n===a.n,speak:x.n}));
+  return{speak:`¿Quién es ${art(a.n)} ${a.n}?`,promptHTML:`¿Quién es ${art(a.n)} <b>${a.n}</b>?`,
+    visualHTML:`<div style="font-size:64px">🔍</div>`,options:opts,optClass:'imgopt'};}
+function qSonido(){const cands=ANIMALES.filter(x=>x.sonido);const a=pick(cands);discover(a);
+  const opts=shuffle([a,...sampleDistinct(cands,2,a)]).map(x=>({html:x.e,correct:x.n===a.n,speak:x.n}));
+  return{speak:`¿Quién hace ${a.sonido}?`,promptHTML:`¿Quién hace <b>“${a.sonido}”</b>?`,
+    visualHTML:`<div style="font-size:58px">🔊</div>`,options:opts,optClass:'imgopt'};}
+function qHabitat(){const a=pick(ANIMALES);discover(a);const correct=a.habitat;
+  const opts=shuffle([correct,...sampleDistinct(Object.keys(HABITATS),2,correct)]).map(h=>({html:`${HABITATS[h]}<div style="font-size:14px">${h}</div>`,correct:h===correct,speak:h}));
+  return{speak:`¿Dónde vive ${art(a.n)} ${a.n}?`,promptHTML:`¿Dónde vive ${art(a.n)} <b>${a.n}</b>?`,
+    visualHTML:`<div style="font-size:100px">${a.e}</div>`,options:opts,optClass:'imgopt'};}
+function qCome(){const a=pick(ANIMALES);discover(a);
+  const map={carne:'🍖 carne',plantas:'🌿 plantas',insectos:'🐛 insectos',flores:'🌸 flores',pescado:'🐟 pescado',todo:'🍽️ de todo'};
+  const correct=a.come;const opts=shuffle([correct,...sampleDistinct(Object.keys(map),2,correct)]).map(c=>({html:map[c],correct:c===correct,speak:map[c]}));
+  return{speak:`¿Qué come ${art(a.n)} ${a.n}?`,promptHTML:`¿Qué come ${art(a.n)} <b>${a.n}</b>?`,
+    visualHTML:`<div style="font-size:100px">${a.e}</div>`,options:opts};}
+function qClase(){const a=pick(ANIMALES);discover(a);const clases=[...new Set(ANIMALES.map(x=>x.clase))];
+  const opts=shuffle([a.clase,...sampleDistinct(clases,2,a.clase)]).map(c=>({html:c,correct:c===a.clase,speak:c}));
+  return{speak:`¿Qué tipo de animal es ${art(a.n)} ${a.n}?`,promptHTML:`${cap(art(a.n))} <b>${a.n}</b> es un...`,
+    visualHTML:`<div style="font-size:100px">${a.e}</div>`,options:opts};}
+
+const GEN={letras:qLetras,numeros:qNumeros,mundo:qMundo};
+
+/* ---------- progreso ---------- */
+function P(){return DB.profiles[DB.current];}
+function discover(a){const p=P();if(!p)return;p.discovered=p.discovered||[];if(!p.discovered.includes(a.n)){p.discovered.push(a.n);save();}}
+function addStars(n){const p=P();p.stars=(p.stars||0)+n;save();}
+function todayStr(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function bumpStreak(){const p=P();const t=todayStr();if(p.lastDay===t)return false;
+  const ys=todayStr(new Date(Date.now()-864e5));
+  p.streak=(p.lastDay===ys)?(p.streak||0)+1:1;p.lastDay=t;save();return true;}
+
+/* ============================================================
+   NAVEGACIÓN
+   ============================================================ */
+function go(fn,arg){window.scrollTo(0,0);fn(arg);}
+
+/* ---------- perfiles ---------- */
+function ScreenProfiles(){setBg(null);
+  App.innerHTML=`<div class="screen">
+    <div style="height:8px"></div>
+    <div class="heroStage">${mascot({color:'#6c8cff',size:130,hero:true})}</div>
+    <h1>BluLandia</h1>
+    <div class="subtitle">¡Aprende jugando con Blu! · 2 a 10 años</div>
+    <div style="height:14px"></div>
+    <div class="panel">
+      <div style="text-align:center;color:#fff;font-weight:700;font-size:22px;margin-bottom:6px;font-family:Baloo 2">¿Quién juega hoy?</div>
+      <div class="profilerow" id="prow"></div>
+    </div>
+    <div class="footer">Hecho con cariño · funciona sin internet</div></div>`;
+  const prow=document.getElementById('prow');
+  DB.profiles.forEach((p,i)=>{const d=document.createElement('div');d.className='pcard';
+    d.innerHTML=`<div class="av">${p.avatar}</div><div class="nm">${p.name}</div><div style="font-size:15px;color:var(--ink-soft);font-weight:700;margin-top:2px">⭐ ${p.stars||0}</div>`;
+    d.onclick=()=>{DB.current=i;save();SND.pop();go(ScreenHome);};prow.appendChild(d);});
+  const add=document.createElement('div');add.className='pcard';
+  add.style.cssText='display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.55)';
+  add.innerHTML='<div class="av">➕</div><div class="nm">Nuevo</div>';add.onclick=()=>{SND.tap();newProfile();};prow.appendChild(add);
+  setTimeout(()=>say('¡Hola! ¿Quién juega hoy?'),350);
+}
+function newProfile(){setBg(null);
+  App.innerHTML=`<div class="screen">
+    <div class="topbar"><button class="btn round" id="bk">‹</button><div class="grow"></div></div>
+    <h1 style="font-size:34px">Nuevo jugador</h1>
+    <div class="panel" style="text-align:center;margin-top:10px">
+      <div style="color:#fff;font-weight:700;font-size:19px;margin-bottom:8px">Elige tu animal</div>
+      <div class="options" id="avs" style="grid-template-columns:repeat(auto-fit,minmax(64px,1fr))"></div>
+      <div style="margin:16px 0 8px;color:#fff;font-weight:700;font-size:19px">¿Cómo te llamas?</div>
+      <input class="nm-input" id="nm" maxlength="12" placeholder="Tu nombre">
+      <div style="margin-top:18px"><button class="btn cta" id="create">¡Empezar! 🚀</button></div>
+    </div></div>`;
+  document.getElementById('bk').onclick=()=>go(ScreenProfiles);
+  let chosen=AVATARS[0];const avs=document.getElementById('avs');
+  AVATARS.forEach(a=>{const b=document.createElement('button');b.className='opt imgopt';b.textContent=a;b.style.fontSize='40px';b.style.padding='10px';
+    b.onclick=()=>{chosen=a;[...avs.children].forEach(c=>c.style.outline='');b.style.outline='5px solid #ffc931';SND.tap();};avs.appendChild(b);});
+  avs.firstChild.style.outline='5px solid #ffc931';
+  document.getElementById('create').onclick=()=>{const name=(document.getElementById('nm').value||'Peque').trim().slice(0,12);
+    DB.profiles.push({name,avatar:chosen,stars:0,progress:{},discovered:[],trophies:{}});
+    DB.current=DB.profiles.length-1;save();SND.win();confetti();go(ScreenHome);};
+}
+
+/* ---------- home ---------- */
+function ScreenHome(){setBg(null);const p=P();
+  App.innerHTML=`<div class="screen">
+    <div class="topbar">
+      <button class="btn round" id="home">🏠</button>
+      <div class="chip gold">⭐ ${p.stars||0}</div>
+      <div class="chip" title="racha de días">🔥 ${p.streak||0}</div>
+      <div class="grow"></div>
+      <button class="btn round" id="snd">${DB.sound?'🔊':'🔇'}</button>
+      <button class="btn round" id="alb">🎒</button>
+    </div>
+    <div class="heroStage" style="margin:2px 0 6px">
+      <div class="speechb" id="bubble">¡Hola, ${p.name}! ¿A qué jugamos?</div>
+      ${mascot({color:pick(PALETTE),size:118,hero:true})}
+    </div>
+    <div class="agepick" id="age">
+      <button data-a="small" class="${AGE==='small'?'on':''}">😀 2-4</button>
+      <button data-a="mid" class="${AGE==='mid'?'on':''}">😎 5-7</button>
+      <button data-a="big" class="${AGE==='big'?'on':''}">🤓 8-10</button>
+    </div>
+    <div class="worlds" id="worlds"></div>
+    <div class="footer">Elige un mundo para empezar la aventura</div></div>`;
+  document.getElementById('home').onclick=()=>{SND.tap();go(ScreenProfiles);};
+  document.getElementById('alb').onclick=()=>{SND.tap();go(ScreenAlbum);};
+  document.getElementById('snd').onclick=()=>{DB.sound=!DB.sound;save();go(ScreenHome);};
+  document.querySelectorAll('#age button').forEach(b=>b.onclick=()=>{AGE=b.dataset.a;SND.tap();go(ScreenHome);});
+  const wc=document.getElementById('worlds');
+  Object.keys(WORLDS).forEach(k=>{const w=WORLDS[k];const done=(p.progress&&p.progress[k])||0;const pct=Math.round(done/w.levels*100);
+    const el=document.createElement('div');el.className='world';
+    el.style.background=`linear-gradient(135deg,${w.grad[0]},${w.grad[1]})`;
+    el.innerHTML=`<div class="shine"></div><div class="wicon">${w.icon}</div>
+      <div style="flex:1"><div class="wname">${w.name}</div><div class="wsub">${w.sub}</div>
+      <div class="wprog"><i style="width:${pct}%"></i></div></div>
+      ${p.trophies&&p.trophies[k]?'<div class="medal">🏆</div>':''}`;
+    el.onclick=()=>{SND.pop();go(ScreenMap,k);};wc.appendChild(el);});
+  setTimeout(()=>say(`¡Hola ${p.name}! ¿A qué jugamos?`),300);
+}
+
+/* ---------- mapa ---------- */
+function ScreenMap(world){setBg(world);const w=WORLDS[world];const p=P();const done=(p.progress&&p.progress[world])||0;
+  App.innerHTML=`<div class="screen">
+    <div class="topbar"><button class="btn round" id="bk">‹</button>
+      <div class="chip gold">⭐ ${p.stars||0}</div><div class="grow"></div>
+      <div class="chip">${w.icon} ${w.name}</div></div>
+    <div class="maptitle">${w.name}</div>
+    <div class="map" id="map"></div></div>`;
+  document.getElementById('bk').onclick=()=>{SND.tap();go(ScreenHome);};
+  const map=document.getElementById('map');
+  for(let i=0;i<w.levels;i++){const n=document.createElement('div');
+    const boss=i===w.levels-1;n.className='node'+(boss?' boss':'');
+    const state=i<done?'done':(i===done?'cur':'lock');n.classList.add(state);
+    n.style.transform=(i%2===0?'translateX(-70px)':'translateX(70px)');
+    n.innerHTML=boss?'🏆':(state==='lock'?'🔒':(i+1));
+    if(state==='done')n.innerHTML=`<span class="star">⭐</span>${boss?'🏆':(i+1)}`;
+    if(state==='lock'){n.onclick=()=>{SND.bad();n.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:280});};}
+    else{n.onclick=()=>{SND.pop();startLevel(world,i);};}
+    map.appendChild(n);}
+}
+
+/* ============================================================
+   NIVEL / JUEGO
+   ============================================================ */
+let S=null;
+function startLevel(world,level){S={world,level,idx:0,total:LVQ[AGE],correct:0,lives:3};nextQ();}
+function nextQ(){if(S.idx>=S.total||S.lives<=0)return finishLevel();renderQ(GEN[S.world]());}
+
+function renderQ(q){const w=WORLDS[S.world];setBg(S.world);
+  const pct=Math.round(S.idx/S.total*100);
+  App.innerHTML=`<div class="screen">
+    <div class="topbar"><button class="btn round" id="bk">‹</button>
+      <div class="chip gold">⭐ ${P().stars||0}</div><div class="grow"></div>
+      <div class="chip">${w.icon} Nivel ${S.level+1}</div></div>
+    <div class="stage">
+      <div class="qbar"><div class="lives" id="lives"></div><div class="pbar"><i style="width:${pct}%"></i></div></div>
+      <div class="prompt">${q.promptHTML} <button class="speakbtn" id="sp">🔊</button></div>
+      <div class="visual">${q.visualHTML||''}</div>
+      <div id="zone"></div>
+    </div></div>`;
+  document.getElementById('bk').onclick=()=>{speechSynthesis.cancel&&speechSynthesis.cancel();SND.tap();go(ScreenMap,S.world);};
+  document.getElementById('lives').innerHTML='❤️'.repeat(S.lives)+'🤍'.repeat(3-S.lives);
+  document.getElementById('sp').onclick=()=>say(q.speak);
+  say(q.speak);
+  const zone=document.getElementById('zone');
+  if(q.build)return renderBuild(q,zone);
+  zone.className='options';
+  q.options.forEach(opt=>{const b=document.createElement('button');
+    b.className='opt'+(q.big?' big':'')+(q.optClass?' '+q.optClass:'');b.innerHTML=opt.html;
+    b.onclick=()=>{if(zone.dataset.done)return;SND.tap();
+      if(opt.correct){zone.dataset.done='1';b.classList.add('correct');correct(b);}
+      else{b.classList.add('wrong');b.disabled=true;wrong(b);}};
+    zone.appendChild(b);});
+}
+function renderBuild(q,zone){
+  zone.innerHTML=`<div class="blockword" id="slots" style="margin-bottom:18px"></div>
+    <div class="blockword" id="bank"></div>
+    <div style="margin-top:18px"><button class="btn cta" id="check">Comprobar ✅</button></div>`;
+  const word=q.build.word.toUpperCase();const slots=document.getElementById('slots'),bank=document.getElementById('bank');
+  word.split('').forEach(()=>{const s=document.createElement('div');s.className='slot';slots.appendChild(s);});
+  let placed=[];q.build.letters.forEach(ch=>{const b=document.createElement('div');b.className='letterblock';
+    b.style.background=pick(PALETTE);b.textContent=ch.toUpperCase();
+    b.onclick=()=>{if(b.dataset.used)return;const slot=[...slots.children].find(s=>!s.dataset.filled);if(!slot)return;
+      slot.textContent=ch.toUpperCase();slot.dataset.filled='1';slot.dataset.from=placed.length;
+      b.dataset.used='1';b.style.opacity=.25;placed.push({b,slot});SND.tap();};bank.appendChild(b);});
+  slots.onclick=e=>{const s=e.target.closest('.slot');if(!s||!s.dataset.filled)return;const pr=placed[+s.dataset.from];
+    if(pr){pr.b.dataset.used='';pr.b.style.opacity=1;}s.textContent='';s.dataset.filled='';};
+  document.getElementById('check').onclick=()=>{const built=[...slots.children].map(s=>s.textContent).join('');
+    if(built===word){zone.dataset.done='1';correct(document.getElementById('check'));}
+    else{SND.bad();bigFace('🤔');say('Casi, ¡prueba otra vez!');}};
+}
+function correct(el){S.correct++;SND.good();bigFace(pick(['🎉','⭐','🌟','😃','👏','🥳','💛']));
+  const hero=document.querySelector('.mascot.hero');hero&&hero.classList.add('cheer');setTimeout(()=>hero&&hero.classList.remove('cheer'),850);
+  say(pick(['¡Muy bien!','¡Genial!','¡Eso es!','¡Perfecto!','¡Campeona!','¡Bravo!']));
+  addStars(1);flyStars(1,el);S.idx++;setTimeout(nextQ,1050);}
+function wrong(el){SND.bad();S.lives--;document.getElementById('lives').innerHTML='❤️'.repeat(Math.max(0,S.lives))+'🤍'.repeat(3-Math.max(0,S.lives));
+  el.style.opacity=.4;say(pick(['¡Casi!','Inténtalo otra vez','Uy, prueba otro']));
+  if(S.lives<=0){setTimeout(finishLevel,700);}}
+
+function finishLevel(){const p=P();const w=WORLDS[S.world];const passed=S.correct>=Math.ceil(S.total*0.6);
+  setBg(S.world);
+  if(passed){p.progress=p.progress||{};const prev=p.progress[S.world]||0;
+    let unlocked=false;
+    if(S.level===prev){p.progress[S.world]=prev+1;unlocked=true;}
+    if(p.progress[S.world]>=w.levels&&!(p.trophies&&p.trophies[S.world])){p.trophies=p.trophies||{};p.trophies[S.world]=true;}
+    bumpStreak();save();SND.win();confetti();}
+  else{SND.bad();}
+  const stars=Math.max(passed?1:0,Math.round(S.correct/S.total*3));
+  const trophyJust=passed&&p.progress[S.world]>=w.levels;
+  App.innerHTML=`<div class="screen" style="text-align:center">
+    <div class="topbar"><button class="btn round" id="bk">‹</button><div class="grow"></div></div>
+    <div class="heroStage">${mascot({color:w.color,size:140,hero:true,mood:passed?'cheer':''})}</div>
+    <h1>${passed?'¡NIVEL SUPERADO!':'¡Casi, casi!'}</h1>
+    <div class="subtitle">Acertaste ${S.correct} de ${S.total}</div>
+    <div style="font-size:50px;margin:8px">${'⭐'.repeat(Math.max(1,stars))}${'✩'.repeat(3-Math.max(1,stars))}</div>
+    ${trophyJust?'<div class="panel" style="max-width:340px;margin:6px auto"><div style="font-size:46px">🏆</div><div style="color:#fff;font-weight:700;font-size:18px">¡Completaste el mundo '+w.name+'!</div></div>':''}
+    <div class="panel" style="max-width:340px;margin:10px auto"><div style="color:#fff;font-weight:700;font-size:18px">⭐ ${p.stars} estrellas · 🔥 racha de ${p.streak||0} día${(p.streak||0)===1?'':'s'}</div></div>
+    <div style="margin-top:18px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      ${passed?`<button class="btn cta" id="next">Siguiente ➡️</button>`:`<button class="btn cta" id="retry">Reintentar 🔁</button>`}
+      <button class="btn ghost" id="map">Mapa 🗺️</button>
+    </div></div>`;
+  document.getElementById('bk').onclick=()=>go(ScreenMap,S.world);
+  document.getElementById('map').onclick=()=>{SND.tap();go(ScreenMap,S.world);};
+  const nx=document.getElementById('next');if(nx)nx.onclick=()=>{SND.pop();const nl=Math.min(S.level+1,w.levels-1);
+    if(S.level>=w.levels-1)go(ScreenMap,S.world);else startLevel(S.world,nl);};
+  const rt=document.getElementById('retry');if(rt)rt.onclick=()=>{SND.pop();startLevel(S.world,S.level);};
+  say(passed?(trophyJust?'¡Increíble! ¡Completaste el mundo!':'¡Nivel superado! ¡Muy bien!'):'¡Casi! Vamos a intentarlo otra vez');
+}
+
+/* ---------- álbum / zoo ---------- */
+function ScreenAlbum(){setBg(null);const p=P();const disc=p.discovered||[];
+  App.innerHTML=`<div class="screen">
+    <div class="topbar"><button class="btn round" id="bk">‹</button>
+      <div class="chip gold">⭐ ${p.stars||0}</div><div class="grow"></div>
+      <div class="chip">🎒 Mi Álbum</div></div>
+    <div class="panel" style="text-align:center">
+      <div style="color:#fff;font-family:Baloo 2;font-size:24px">${p.avatar} ${p.name}</div>
+      <div style="display:flex;gap:14px;justify-content:center;margin-top:8px;flex-wrap:wrap">
+        <div style="color:#fff;font-weight:700">⭐ ${p.stars||0} estrellas</div>
+        <div style="color:#fff;font-weight:700">🐾 ${disc.length}/${ANIMALES.length} animales</div>
+      </div>
+    </div>
+    <div class="secttitle">🏆 Medallas</div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" id="medals"></div>
+    <div class="secttitle">🦁 Mi Zoo</div>
+    <div class="albumgrid" id="zoo"></div>
+    <div style="height:10px"></div></div>`;
+  document.getElementById('bk').onclick=()=>{SND.tap();go(ScreenHome);};
+  const med=document.getElementById('medals');
+  Object.keys(WORLDS).forEach(k=>{const w=WORLDS[k];const has=p.trophies&&p.trophies[k];const done=(p.progress&&p.progress[k])||0;
+    const d=document.createElement('div');d.className='acard';d.style.width='100px';
+    d.innerHTML=`<div class="ae">${has?'🏆':'🔒'}</div><div class="an">${w.name}</div><div class="an">${done}/${w.levels}</div>`;med.appendChild(d);});
+  const zoo=document.getElementById('zoo');
+  ANIMALES.forEach(a=>{const has=disc.includes(a.n);const d=document.createElement('div');d.className='acard'+(has?'':' locked');
+    d.innerHTML=`<div class="ae">${has?a.e:'❓'}</div><div class="an">${has?a.n:'???'}</div>`;
+    if(has)d.onclick=()=>{SND.pop();say(a.n+(a.sonido?'. Hace '+a.sonido:''));};zoo.appendChild(d);});
+  setTimeout(()=>say('¡Mira todo lo que has descubierto!'),300);
+}
+
+/* ---------- arranque ---------- */
+window.go=go;window.ScreenHome=ScreenHome;window.ScreenProfiles=ScreenProfiles;window.ScreenMap=ScreenMap;
+window.ScreenAlbum=ScreenAlbum;window.startLevel=startLevel;
+document.addEventListener('pointerdown',()=>{ac();},{once:true});
+if('serviceWorker'in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+// migrar perfiles antiguos
+DB.profiles.forEach(p=>{p.progress=p.progress||{};p.discovered=p.discovered||[];p.trophies=p.trophies||{};});
+if(DB.profiles.length===0||DB.current==null)go(ScreenProfiles);else go(ScreenHome);
+</script>
+</body>
+</html>
